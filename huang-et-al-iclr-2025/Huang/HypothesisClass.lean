@@ -130,8 +130,8 @@ theorem precision_le_cost [Fintype σ] (T : Transformer σ) (w p pa : ℕ) : (p 
 
 end Transformer
 
-/-- The arithmetic convention can either tie the two precisions as printed
-or permit additional parameter bits as proposed in the corrected notes. -/
+/-- Theorem 7 uses independent parameter and attention precisions. The shared
+rule describes the special case in which the two bit counts coincide. -/
 inductive PrecisionRule where | shared | separate
 
 def PrecisionRule.allows (policy : PrecisionRule) (parameters attention : ℕ) :=

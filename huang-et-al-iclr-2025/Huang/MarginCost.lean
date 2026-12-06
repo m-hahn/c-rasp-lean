@@ -72,10 +72,24 @@ structure Certified (σ : Type) [Fintype σ] [LinearOrder σ] [Nonempty σ] (w :
 
 variable {σ : Type} [Fintype σ] [LinearOrder σ] [Nonempty σ]
 
+/-- The objective minimized by inference for Theorem 7. The certificate is
+part of the candidate, so competitors can use different margin constants. -/
+def Certified.regularizer {w : ℕ} (t : Certified σ w) : ℝ :=
+  t.net.model.regularizer w t.net.paramBits t.net.attBits + t.margin.cost
+
+/-- Setting both bit charges to zero isolates the structural terms of the
+matrix regularizer. Each declared precision then contributes exactly once. -/
+theorem Certified.regularizer_eq {w : ℕ} (t : Certified σ w) :
+    t.regularizer = t.net.model.regularizer w 0 0 +
+      t.net.paramBits + t.net.attBits + t.margin.η⁻¹ + t.margin.c⁻¹ + t.margin.k := by
+  simp [Certified.regularizer, Transformer.regularizer, Transformer.fixedCost,
+    Transformer.fixedCharges, Margins.cost]
+  ring
+
 def certifiedWindows (σ : Type) [Fintype σ] [LinearOrder σ] [Nonempty σ] : WindowFamily σ where
   Model := Certified σ
   eval t := t.net.model.eval
-  cost {w} t := t.net.model.regularizer w t.net.paramBits t.net.attBits + t.margin.cost
+  cost t := t.regularizer
   nonneg t := add_nonneg ((windows σ .separate t.margin).nonneg t.net) t.margin.cost_nonneg
 
 theorem Certified.margins_of_cost_le {w b : ℕ} (t : Certified σ w) (le : (certifiedWindows σ).cost t ≤ b) :

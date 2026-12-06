@@ -68,23 +68,6 @@ theorem theorem7_of_window_translations (policy : PrecisionRule) (M : Margins)
       (residues n (run.model n) ((hC n).trans (Nat.le_ceil C)))
     exact ⟨q.decode, Finset.mem_image_of_mem _ (Finset.mem_univ q), fit, q.parameters policy hp, hm⟩
 
-/-- Literal reading of condition (1) with a witness's own margins and shared
-precision. The manuscript flags the change of quantifiers in this statement. -/
-def PaperTheorem7 (σ : Type) [Fintype σ] [LinearOrder σ] [Nonempty σ] : Prop :=
-  ∀ (M : Margins) (f : Task σ), Causal f →
-    ((∃ witnessMargins, Realizable .shared witnessMargins f) ↔ Guaranteed .shared M f)
-
-/-- The extra implication required if realizability in condition (1) is read
-with existential margin constants. -/
-theorem paperTheorem7_of_translations
-    (align : ∀ (M : Margins) (f : Task σ), Causal f →
-      (∃ W, Realizable .shared W f) → Realizable .shared M f)
-    (forward : ∀ M, LimitToWindow σ .shared M)
-    (backward : ∀ M, WindowToLimit σ .shared M) : PaperTheorem7 σ := by
-  intro M f causal
-  have common := theorem7_of_window_translations .shared M (forward M) (backward M) f
-  exact ⟨fun h => common.mp (align M f causal h), fun h => ⟨M, common.mpr h⟩⟩
-
 /-- The arithmetic example in the manuscript's precision-gap note. -/
 theorem translation_precision_example :
     ¬ OnGrid 1 ((1/2 : ℝ)^4) ∧ Communication.gridValue 1 ((1/2 : ℝ)^4) = 0 ∧

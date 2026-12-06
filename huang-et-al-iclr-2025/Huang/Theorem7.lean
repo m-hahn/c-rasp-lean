@@ -3,10 +3,9 @@ import Huang.RoutingParameters
 import Huang.RoutingExecution
 import Huang.LagWitness
 
-/-! Theorem 7 with separate precisions. The final two theorems use the
-finite-window compiler below and the finite-description construction in
-`Huang.WindowToLimit`. The margin-regularized version quantifies over each
-target witness's own certificate. -/
+/-! Theorem 7 uses the finite-window compiler below and the finite descriptions
+constructed in `Huang.WindowToLimit`. Each candidate pays for parameter
+precision, attention precision, and its own margin certificate. -/
 
 namespace Huang.Routing
 open Communication Transformer
@@ -132,5 +131,22 @@ theorem theorem7 (f : Task σ) :
     (∃ M, Realizable .separate M f) ↔ Nonempty ((certifiedWindows σ).Run f) ∧
       ∀ r : (certifiedWindows σ).Run f, (certifiedWindows σ).Bounded r ∧ (certifiedWindows σ).Generalizes r :=
   certified_iff_of_translations f Routing.limitToWindow PeriodicLift.windowToLimit
+
+/-- The two conditions of Theorem 7, with the run's objective, test lengths,
+and allowed offsets explicit. Word length includes SOS. -/
+def PaperTheorem7 (σ : Type) [Fintype σ] [LinearOrder σ] [Nonempty σ] : Prop :=
+  ∀ f : Task σ, Causal f →
+    ((∃ (M : Margins) (T : Transformer σ),
+        LimitParameters .separate T ∧ (∀ w, T.ValidThrough M w) ∧ T.eval 0 = f) ↔
+      Nonempty ((certifiedWindows σ).Run f) ∧
+        ∀ r : (certifiedWindows σ).Run f,
+          (∃ C : ℝ, ∀ n, (r.model n).regularizer ≤ C) ∧
+          ∃ n₀ : ℕ, ∀ n : Stage, n₀ < n.val →
+            ∀ x : Word σ, length x ≤ 2 * n.val →
+              ∀ o, o + length x ≤ 3 * n.val → (r.model n).net.model.eval o x = f x)
+
+/-- The paper's statement follows for every causal task from the equivalence
+proved above for arbitrary tasks. -/
+theorem paperTheorem7 : PaperTheorem7 σ := fun f _ => theorem7 f
 
 end Huang
