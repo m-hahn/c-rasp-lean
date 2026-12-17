@@ -27,7 +27,7 @@ $$
 
 ## Theorem 9
 
-The input alphabet embeds into the transformer alphabet, which contains distinct accept and reject symbols. At offset zero the transformer's last prediction equals the C-RASP decision for every word. The program supplies the empty-word decision. The Lean source language supports both Boolean and signed count registers. Its straight-line syntax permits references to earlier lines, and expanding those references preserves the value at every position. [Source syntax and semantics](Huang/CRASP.lean) · [Straight-line programs](Huang/CRASPLines.lean) · [Theorem statement](Huang/Theorem9.lean)
+The input alphabet embeds into the transformer alphabet, which contains distinct accept and reject symbols. At offset zero the transformer's last prediction equals the C-RASP decision for every word. The program supplies the empty-word decision. The Lean source language supports both Boolean and signed count registers. Its straight-line syntax permits references to earlier lines, and expanding those references preserves the value at every position. [Source syntax](../crasp/CRASP/Syntax.lean) · [Semantics](../crasp/CRASP/Semantics.lean) · [Straight-line programs](../crasp/CRASP/Lines.lean) · [Theorem statement](Huang/Theorem9.lean)
 
 At word position $i\geq 1$, a count $C$ occupies a coordinate with value $C/(i+1)$. Uniform attention on the SOS indicator supplies $1/(i+1)$. A comparison tests $(2(C_2-C_1)+1)/(i+1)$, which accepts equality and stays at least $1/(i+1)$ from zero. For a local relation the compiler shifts the operand bit once per unit of lag and sums the normalized contributions from the allowed lags. The lag-one head reads its predecessor exactly and reads SOS at the left boundary. This uses one head per layer and can take extra layers for larger lags. [Count and comparison compilation](Huang/CRASPCompile.lean) · [Attention proof](Huang/CRASPHeads.lean)
 
@@ -43,7 +43,7 @@ The evaluator uses zero-based positions, nearest dyadic rounding with upward tie
 
 ## Build
 
-The toolchain and mathlib are pinned to Lean 4.19.0. From this directory, fetch the mathlib build cache on a fresh checkout and build the default target.
+The toolchain and mathlib are pinned to Lean 4.19.0. Lake builds the [shared C-RASP library](../crasp/) from the sibling directory `../crasp`. From this directory, fetch the mathlib build cache on a fresh checkout and build the default target.
 
 ```sh
 lake exe cache get

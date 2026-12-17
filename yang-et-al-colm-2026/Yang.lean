@@ -1,3 +1,4 @@
+import CRASP.Legacy
 import Yang.Decision
 import Yang.Formula
 import Yang.Positional.Compile

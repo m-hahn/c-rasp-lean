@@ -3,71 +3,7 @@ import Yang.Refinement
 set_option linter.unusedSectionVars false
 
 namespace Yang
-variable {A B Q : Type}
-
-namespace Program
-
-def ever (f : List A → B) (event : B → A → Bool) : List A → Bool
-  | [] => false
-  | a :: w => ever f event w || event (f w) a
-
-theorem ever_definable [Fintype B] {f : List A → B} (p : Program A f)
-    (event : B → A → Bool) : Program A (ever f event) := by
-  let wt (b : B) (a : A) : ℤ := if event b a then 1 else 0
-  apply (p.test wt 1).congr
-  intro w
-  have H (v : List A) : 0 ≤ total f wt v := by
-    induction v with
-    | nil => rfl
-    | cons a v ih =>
-      change 0 ≤ total f wt v + (if event (f v) a then 1 else 0)
-      split <;> omega
-  induction w with
-  | nil => rfl
-  | cons a w ih =>
-    cases h : event (f w) a <;> simp [ever, total, wt, h, ← ih, H]
-
-/-- Latch the label of the first event. Subsequent events cannot change its value. -/
-def firstEvent (f : List A → B) (event : B → A → Option Q) : List A → Option Q
-  | [] => none
-  | a :: w => (firstEvent f event w).or (event (f w) a)
-
-theorem first_definable [Fintype B] [Fintype Q] [DecidableEq Q] {f : List A → B}
-    (p : Program A f) (event : B → A → Option Q) : Program A (firstEvent f event) := by
-  classical
-  let seen := ever f (fun b a => (event b a).isSome)
-  have ps : Program A seen := p.ever_definable _
-  have hs (w : List A) : seen w = (firstEvent f event w).isSome := by
-    induction w with
-    | nil => rfl
-    | cons a w ih =>
-      change (seen w || _) = _
-      rw [ih, firstEvent]
-      cases firstEvent f event w <;> simp
-  let isFirst (q : Q) (b : B × Bool) (a : A) :=
-    !b.2 && decide (event b.1 a = some q)
-  let hit (q : Q) := ever (fun w => (f w, seen w)) (isFirst q)
-  have ph (q : Q) : Program A (hit q) := (p.pair ps).ever_definable _
-  have hh (q : Q) (w : List A) : hit q w = decide (firstEvent f event w = some q) := by
-    induction w with
-    | nil => simp [hit, ever, firstEvent]
-    | cons a w ih =>
-      change (hit q w || isFirst q (f w, seen w) a) = _
-      rw [ih, hs, firstEvent]
-      cases firstEvent f event w <;> simp [isFirst]
-  let decode (t : Q → Bool) := if h : ∃ q, t q = true then some h.choose else none
-  apply ((Program.table false ph).map decode).congr
-  intro w
-  dsimp only [decode]
-  split_ifs with h
-  · have := h.choose_spec
-    rw [hh, decide_eq_true_eq] at this
-    exact this.symm
-  · cases e : firstEvent f event w with
-    | none => rfl
-    | some q => exact (h ⟨q, by simp [hh, e]⟩).elim
-
-end Program
+variable {A Q : Type}
 
 variable [Fintype Q] [LinearOrder Q] [Fintype A] [LinearOrder A] (δ : Q → A → Q)
 

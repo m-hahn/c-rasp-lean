@@ -1,8 +1,8 @@
-import Huang.CRASPCompile
+import CRASP.Semantics
 import Yang.Positional.Counts
 
 namespace Yang.Positional
-open Huang.CRASP
+open CRASP
 variable {A : Type}
 
 /-- History at Huang's one-based position i, with the most recent letter first. -/

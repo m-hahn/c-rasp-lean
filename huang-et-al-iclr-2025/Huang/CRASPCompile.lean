@@ -1,3 +1,4 @@
+import CRASP.Bounds
 import Huang.CRASPCircuit
 
 namespace Huang.CRASP
@@ -6,53 +7,16 @@ variable {σ : Type} {np : Prop}
 
 def normalized (z : ℤ) (i : ℕ) : ℝ := (z : ℝ) / (i+1)
 
-def Term.bound {s} : Term σ s → ℕ
-  | .cond _ a b => max a.bound b.bound
-  | .add a b | .sub a b => a.bound + b.bound
-  | .localCount lags _ => lags.card
-  | _ => 1
-
-private theorem units_bound {ι : Type} (s : Finset ι) (p : ι → Bool) :
-    |(∑ j ∈ s, (if p j then 1 else 0 : ℤ) : ℤ)| ≤ (s.card : ℤ) := by
-  rw [abs_of_nonneg (Finset.sum_nonneg (fun _ _ => by split <;> norm_num))]
-  calc
-    _ ≤ ∑ _ ∈ s, (1:ℤ) := Finset.sum_le_sum (fun j _ => by cases p j <;> decide)
-    _ = _ := by simp
-
 variable [DecidableEq σ]
 
-theorem Term.eval_bound {s} (t : Term σ s) (w : ℕ → σ) (i : ℕ) :
-    match s, t with
-    | .bit, _ => True
-    | .count, t => |t.eval w i| ≤ (t.bound : ℤ) * (i+1) := by
-  induction t <;> try trivial
-  case one => simp [eval,bound]; split <;> simp_all
-  case add a b ha hb =>
-    exact (abs_add_le ..).trans (by simpa [bound,add_mul] using add_le_add ha hb)
-  case sub a b ha hb =>
-    exact (abs_sub ..).trans (by simpa [bound,add_mul] using add_le_add ha hb)
-  case cond p a b _ ha hb =>
-    simp only [eval,bound]
-    split
-    · exact ha.trans (by gcongr; exact le_max_left ..)
-    · exact hb.trans (by gcongr; exact le_max_right ..)
-  case count p _ => simpa [eval,bound] using units_bound (Finset.range (i+1)) (p.eval w)
-  case localCount l p _ =>
-    apply (units_bound l (fun d => decide (d < i) && p.eval w (i-d))).trans
-    simp only [bound]
-    nlinarith [Nat.cast_nonneg (α:=ℤ) l.card, Nat.cast_nonneg (α:=ℤ) i]
+namespace Term
+export _root_.CRASP.Term (bound eval_bound)
+end Term
 
 private theorem bounded (t : Term σ .count) (w : ℕ → σ) (i : ℕ) :
     |normalized (t.eval w i) i| ≤ t.bound := by
   rw [normalized,abs_div,abs_of_pos (by positivity : 0 < (i:ℝ)+1), div_le_iff₀ (by positivity)]
   exact_mod_cast t.eval_bound w i
-
-theorem Term.eval_sos (p : Term σ .bit) (w : ℕ → σ) : p.eval w 0 = false := by
-  have aux {s} (t : Term σ s) : match s,t with
-      | .bit,q => q.eval w 0 = false
-      | .count,_ => True := by
-    induction t <;> simp_all [Term.eval]
-  exact aux p
 
 section
 omit [DecidableEq σ]
@@ -207,3 +171,7 @@ theorem Term.compile {s} (t : Term σ s) (hn : np → t.NoPE) :
 
 end
 end Huang.CRASP
+
+namespace CRASP.Term
+export Huang.CRASP.Term (compile)
+end CRASP.Term

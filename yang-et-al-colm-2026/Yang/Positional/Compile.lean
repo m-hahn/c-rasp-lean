@@ -2,7 +2,7 @@ import Yang.Positional.WindowTerms
 import Yang.Positional.Decision
 
 namespace Yang.Positional
-open Huang.CRASP
+open CRASP
 variable {A B C : Type} [Fintype A] [DecidableEq A] [Fintype C]
 
 omit [Fintype C] in
@@ -82,7 +82,7 @@ private theorem compiled {tag : List A → A → C} (ht : Window tag)
 /-- Characterization using the literal signed two-sorted language and
 last-real-position acceptance of Huang et al., Definition 8. -/
 theorem enriched_iff_huang {f : List A → Bool} :
-    Enriched f ↔ ∃ p : Huang.CRASP.Program A, ∀ w, p.accepts w = f w.reverse := by
+    Enriched f ↔ ∃ p : CRASP.Program A, ∀ w, p.accepts w = f w.reverse := by
   classical
   constructor
   · rintro ⟨C, inst, tag, g, ht, pg, eq⟩
@@ -127,12 +127,12 @@ variable {Q A : Type} [Fintype Q] [LinearOrder Q] [Fintype A] [LinearOrder A]
 The witness chooses all its own periods and finite sets of causal lags. -/
 theorem decidePositional_correct (M : Automaton Q A) :
     M.decidePositional = true ↔
-      ∃ p : Huang.CRASP.Program A, ∀ w, p.accepts w = M.accepts w := by
+      ∃ p : CRASP.Program A, ∀ w, p.accepts w = M.accepts w := by
   rw [Positional.decidePositional_normal, Positional.enriched_iff_huang]
   simp only [walk_reverse, accepts]
 
 def decidablePositionalDefinability (M : Automaton Q A) :
-    Decidable (∃ p : Huang.CRASP.Program A, ∀ w, p.accepts w = M.accepts w) :=
+    Decidable (∃ p : CRASP.Program A, ∀ w, p.accepts w = M.accepts w) :=
   decidable_of_iff _ M.decidePositional_correct
 
 end Yang.Automaton

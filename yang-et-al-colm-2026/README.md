@@ -6,19 +6,19 @@ The main theorem is in [Yang.lean](Yang.lean).
 
 ```lean
 theorem decideCRASP_correct (M : Automaton Q A) :
-    M.decideCRASP = true ↔ ∃ φ : Formula A, ∀ w : List A, φ.accepts w = M.accepts w
+    M.decideCRASP = true ↔ ∃ φ : CRASP.Ordinary.Formula A, ∀ w : List A, φ.accepts w = M.accepts w
 ```
 
 The state and alphabet types are finite and linearly ordered for enumeration. The input can contain unreachable states and multiple states with identical residual languages. Words at the public interface are ordinary left-to-right lists. Formulas use letter predicates, Boolean connectives and integer-weighted thresholds on inclusive prefix counts. They read their answer at a fresh EOS position, including on the empty word.
 
 ## C-RASP[periodic, local]
 
-A second procedure decides whether a finite DFA has an equivalent program in Huang et al.’s sense. A program may use arbitrary periodic unary predicates, finite sets of causal lags, unrestricted inclusive counts, integer arithmetic, and conditionals. It reads its output at the last real position. The Lean program carries a separate Boolean for the empty word. [Huang et al., Definition 8](https://arxiv.org/html/2410.02140v2#S4.SS2) · [Lean program semantics](../huang-et-al-iclr-2025/Huang/CRASP.lean)
+A second procedure decides whether a finite DFA has an equivalent program in Huang et al.’s sense. A program may use arbitrary periodic unary predicates, finite sets of causal lags, unrestricted inclusive counts, integer arithmetic, and conditionals. It reads its output at the last real position. The Lean program carries a separate Boolean for the empty word. [Huang et al., Definition 8](https://arxiv.org/html/2410.02140v2#S4.SS2) · [Lean program semantics](../crasp/CRASP/Semantics.lean)
 
 ```lean
 theorem decidePositional_correct (M : Automaton Q A) :
     M.decidePositional = true ↔
-      ∃ p : Huang.CRASP.Program A, ∀ w, p.accepts w = M.accepts w
+      ∃ p : CRASP.Program A, ∀ w, p.accepts w = M.accepts w
 ```
 
 With `import Yang`, use `#eval M.decidePositional` to run the test. The input is just the DFA. The period and lookback of a prospective program need no user-supplied bound. [Executable test](Yang/Positional/Decision.lean) · [Correctness theorem](Yang/Positional/Compile.lean)
@@ -33,7 +33,7 @@ This implementation enumerates the `|Σ|^d` possible blocks. For example, take a
 
 ## Build and run
 
-The project pins Lean and mathlib to v4.19.0. It imports the adjacent `../huang-et-al-iclr-2025` Lake project for the Huang program syntax and semantics. With both directories present and elan installed, run the following in this directory.
+The project pins Lean and mathlib to v4.19.0. Lake builds the [shared C-RASP library](../crasp/) from the sibling directory `../crasp`. The Huang project is independent of this build. With elan installed, run the following in this directory.
 
 ```sh
 lake exe cache get
@@ -49,6 +49,6 @@ lake env lean Examples.lean
 2. [Refinement.lean](Yang/Refinement.lean) refines pairs of states within each strongly connected component. An integer potential can separate a pair if its increments agree on internal transitions with the same letter and previously indistinguishable sources. [Finite.lean](Yang/Finite.lean) solves these homogeneous equations by fraction-free elimination and proves that its columns detect every possible separation.
 3. [Construction.lean](Yang/Construction.lean) builds a global state-tracking program from the computed local trackers. It records the first exit from each component and starts the downstream tracker on the remaining letters.
 4. [Pumping.lean](Yang/Pumping.lean) proves the converse by induction on counter instructions. For each finite continuation length it chooses a prefix after which the program output depends only on the final partition class. A counter with zero drift on all loops induces a state potential. A nonzero drift allows pumping far enough to keep its threshold test constant on the chosen continuations.
-5. [Formula.lean](Yang/Formula.lean) proves equivalence between the counter programs and the inclusive-count C-RASP formula syntax. This supplies the formula witness in the main theorem.
+5. [Formula.lean](../crasp/CRASP/Formula.lean) proves equivalence between the [counter programs](../crasp/CRASP/Counter.lean) and the inclusive-count C-RASP formula syntax. This supplies the formula witness in the main theorem.
 
 The formal result covers termination and correctness. A polynomial bit-time proof for ordinary C-RASP would also need to bound the integer sizes and the work of evaluating the nested linear maps in the elimination routine. The present elimination theorem proves the kernel property used by the checker.

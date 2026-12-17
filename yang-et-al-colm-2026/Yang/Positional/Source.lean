@@ -3,7 +3,7 @@ import Yang.Positional.HuangSemantics
 /-! Building Huang terms for observations of nonempty prefixes. The separate
 empty-word bit in Huang's program type is supplied at the language interface. -/
 namespace Yang.Positional
-open Huang.CRASP
+open CRASP
 variable {A : Type} [DecidableEq A]
 
 def SourceBit (P : (ℕ → A) → ℕ → Prop) := ∃ T : Term A .bit,

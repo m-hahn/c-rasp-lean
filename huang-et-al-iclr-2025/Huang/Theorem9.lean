@@ -9,46 +9,7 @@ namespace Huang.CRASP
 open Transformer
 noncomputable section
 
-def Term.rename {α σ s} (f : α → σ) : Term α s → Term σ s
-  | .token a => .token (f a)
-  | .truth => .truth
-  | .position φ => .position φ
-  | .neg p => .neg (p.rename f)
-  | .conj p q => .conj (p.rename f) (q.rename f)
-  | .le a b => .le (a.rename f) (b.rename f)
-  | .one => .one
-  | .add a b => .add (a.rename f) (b.rename f)
-  | .sub a b => .sub (a.rename f) (b.rename f)
-  | .cond p a b => .cond (p.rename f) (a.rename f) (b.rename f)
-  | .count p => .count (p.rename f)
-  | .localCount l p => .localCount l (p.rename f)
-
-theorem Term.eval_rename {α σ s} [DecidableEq α] [DecidableEq σ] (f : α ↪ σ) (t : Term α s)
-    (w : ℕ → α) (i : ℕ) : (t.rename f).eval (f ∘ w) i = t.eval w i := by
-  induction t generalizing i <;> simp_all [rename,eval,Function.comp_def,f.injective.eq_iff]
-
-theorem Term.noPE_rename {α σ s} (f : α → σ) (t : Term α s) : (t.rename f).NoPE ↔ t.NoPE := by
-  induction t <;> simp_all [rename,NoPE]
-
-def Program.rename {α σ} (f : α → σ) (p : Program α) : Program σ := ⟨p.output.rename f,p.empty⟩
-
-theorem Program.accepts_rename {α σ} [DecidableEq α] [DecidableEq σ] (f : α ↪ σ) (p : Program α) (x : List α) :
-    (p.rename f).accepts (x.map f) = p.accepts x := by
-  cases x with
-  | nil => rfl
-  | cons a xs =>
-    have eq : letters ((a::xs).map f) (f a) = f ∘ letters (a::xs) a := by
-      funext i
-      simp only [letters,List.getElem?_map,Function.comp_apply]
-      cases (a::xs)[i-1]? <;> rfl
-    change (p.output.rename f).eval (letters ((a::xs).map f) (f a)) ((a::xs).map f).length = _
-    rw [eq,List.length_map,Term.eval_rename]
-    rfl
-
 variable {σ : Type} [Fintype σ] [LinearOrder σ] [Nonempty σ]
-
-def Program.decision (p : Program σ) (w : ℕ → σ) (i : ℕ) :=
-  if i=0 then p.empty else p.output.eval w i
 
 omit [Fintype σ] [Nonempty σ] in
 private theorem Program.compile (p : Program σ) :
@@ -71,7 +32,7 @@ theorem Program.transformer (p : Program σ) (yes no : σ) (ne : yes ≠ no) :
     ∃ T : Transformer σ, LimitParameters .separate T ∧ (∀ k, T.ValidThrough margins k) ∧
       (p.output.NoPE → (∀ i, T.position i = 0) ∧ ∀ h : T.HeadIndex, ∀ j, (T.atHead h).spec.position j = 0) ∧
       ∀ x : Word σ, T.eval 0 x (last x) = if p.accepts x then yes else no := by
-  obtain ⟨ys,⟨t⟩,mem⟩ := p.compile [] .nil
+  obtain ⟨ys,⟨t⟩,mem⟩ := Program.compile p [] .nil
   obtain ⟨out,eq⟩ := List.get_of_mem mem
   refine ⟨t.model out yes no,t.parameters out yes no,t.valid out yes no ne _ eq,t.nope out yes no,?_⟩
   intro x
@@ -82,6 +43,10 @@ theorem Program.transformer (p : Program σ) (yes no : σ) (ne : yes ≠ no) :
 
 end
 end Huang.CRASP
+
+namespace CRASP.Program
+export Huang.CRASP.Program (transformer)
+end CRASP.Program
 
 namespace Huang
 open CRASP
